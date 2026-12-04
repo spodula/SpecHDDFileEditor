@@ -55,7 +55,7 @@ public class CodeRenderer extends FileRenderer {
 
 	// Rendering options
 	private String[] CODETYPES = { "Binary", "Screen", "Assembly", "SNA file", "Z80 file", "48k Ram Dump", ".SP file",
-			"ASCII Text", "Sprite", "48K ram dump (At loaded address)", "SZX file", "Bitmap Font file", "UDG files"};
+			"ASCII Text", "Sprite", "48K ram dump (At loaded address)", "SZX file", "Bitmap Font file", "UDG files" };
 
 	/**
 	 * 
@@ -80,7 +80,7 @@ public class CodeRenderer extends FileRenderer {
 		lbl.setLayoutData(gd);
 
 		lbl = new Label(mainPage, SWT.NONE);
-		lbl.setText(lang.Msg(Languages.MSG_PLUS3DOSFILELEN) +": ");
+		lbl.setText(lang.Msg(Languages.MSG_PLUS3DOSFILELEN) + ": ");
 		gd = new GridData(SWT.FILL, SWT.TOP, true, true);
 		gd.horizontalSpan = 1;
 		gd.heightHint = 20;
@@ -121,15 +121,15 @@ public class CodeRenderer extends FileRenderer {
 							Integer sai = Integer.valueOf(sa);
 
 							if (!saveevent.DoSave(0, sa, sai)) {
-								StartAddress.setBackground(new Color(mainPage.getDisplay(), 255,0,0));
+								StartAddress.setBackground(new Color(mainPage.getDisplay(), 255, 0, 0));
 							} else {
 								StartAddress.setBackground(DefaultBackgroundColor);
-								//update code with new start address
-								CodeTypeComboChanged(data,sai);
+								// update code with new start address
+								CodeTypeComboChanged(data, sai);
 							}
-							
+
 						} catch (NumberFormatException e) {
-							StartAddress.setBackground(new Color(mainPage.getDisplay(), 255,0,0));
+							StartAddress.setBackground(new Color(mainPage.getDisplay(), 255, 0, 0));
 						}
 					}
 				}
@@ -260,12 +260,31 @@ public class CodeRenderer extends FileRenderer {
 		gd.heightHint = 35;
 		CodeTypeDropDown.setLayoutData(gd);
 
-		lbl = new Label(mainPage, SWT.NONE);
+		btn = new Button(mainPage, SWT.NONE);
+		btn.setText("Convert to Data");
+		btn.setLayoutData(gd);
+		btn.addSelectionListener(new SelectionListener() {
+			@Override
+			public void widgetSelected(SelectionEvent arg0) {
+				ConvertToDataStatements(data, Filename);
+			}
+
+			@Override
+			public void widgetDefaultSelected(SelectionEvent arg0) {
+				widgetSelected(arg0);
+			}
+		});
+		btn.setToolTipText("Convert small file to data statements");
+		gd.horizontalSpan = 1;
+		gd.heightHint = 20;
+		btn.setLayoutData(gd);
+		btn.setEnabled(data.length < 256);
+
 		lbl = new Label(mainPage, SWT.NONE);
 		lbl = new Label(mainPage, SWT.NONE);
 
 		/*
-		 * Default the code type depending on the file extension. 
+		 * Default the code type depending on the file extension.
 		 */
 		if (Filename.toUpperCase().endsWith(".SNA")) {
 			CodeTypeDropDown.setText(CODETYPES[3]);
@@ -356,11 +375,10 @@ public class CodeRenderer extends FileRenderer {
 				Renderers.add(renderer);
 
 				byte data2[] = new byte[0x10000];
-				System.arraycopy(data, 0, data2, loadAddr, Math.min(0x10000-loadAddr,data.length));
+				System.arraycopy(data, 0, data2, loadAddr, Math.min(0x10000 - loadAddr, data.length));
 
 				byte data1[] = new byte[0xc000];
-				System.arraycopy(data2, 0x4000, data1, 0,0xc000);
-
+				System.arraycopy(data2, 0x4000, data1, 0, 0xc000);
 
 				renderer.Render(MainPage, data1, loadAddr, false, 0x5c3a, new int[0], filename, null, part, lang);
 			} else if (s.equals(CODETYPES[10])) {
@@ -457,6 +475,51 @@ public class CodeRenderer extends FileRenderer {
 		}
 		mainPage.getShell().moveAbove(null);
 
+	}
+
+	protected void ConvertToDataStatements(byte[] data, String filename) {
+		int dataLoc = 0;
+		int nextLineNum = 8010;
+		String Line = "8000 data ";
+		String cr = System.lineSeparator();
+		byte BasicAsBytes[] = new byte[0xffff];
+		int targetPtr = 0;
+		for (byte b : data) {
+			int num = b;
+			if (num < 0) {
+				num = num + 256;
+			}
+			if (dataLoc != 0) {
+				Line = Line + ",";
+			}
+			Line = Line + Integer.toString(num);
+			dataLoc++;
+			if (dataLoc == 6) {
+				targetPtr = Speccy.DecodeBasicLine(Line, BasicAsBytes, targetPtr);
+
+				Line = Integer.toString(nextLineNum) + " Data ";
+				dataLoc = 0;
+				nextLineNum = nextLineNum + 10;
+
+			}
+		}
+		if (dataLoc != 0) {
+			targetPtr = Speccy.DecodeBasicLine(Line, BasicAsBytes, targetPtr);
+		}
+		byte newData[] = new byte[targetPtr];
+		System.arraycopy(BasicAsBytes, 0, newData, 0, targetPtr);
+
+		if (filename.contains(".")) {
+			filename = filename.substring(0,filename.indexOf('.'));
+		}
+		
+		try {
+			part.AddBasicFile(filename+".DAT", newData, 32768, newData.length);
+		} catch (IOException e) {
+			// TODO Auto-generated catch block
+			e.printStackTrace();
+		}
+		
 	}
 
 }

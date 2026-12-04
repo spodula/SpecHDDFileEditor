@@ -396,13 +396,14 @@ public class Z80file extends MachineState {
 				}
 			}
 
-			int blockstart = (z80file[30] & 0xff) + 29;
+			int blockstart = (z80file[30] & 0xff)+((z80file[31] & 0xff) * 0x100)  + 29;
 			Z80Page pages[] = ExtractPages(z80file, blockstart);
 			int pagedram = 0;
 			if (is128K) {
 				pagedram = GetPagedRamNumber();
 			}
 
+			
 			for (Z80Page page : pages) {
 				if (page.get128Page() > -1)
 					System.arraycopy(page.Data, 0, RamBanks[page.get128Page()], 0, 0x4000);
@@ -417,14 +418,17 @@ public class Z80file extends MachineState {
 					if (page.get128Page() == pagedram)
 						System.arraycopy(page.Data, 0, RAM, 0x8000, 0x4000);
 				} else {
-					System.out.println(page.Pagenum );
 					if (page.Pagenum == 4)
 						System.arraycopy(page.Data, 0, RAM, 0x4000, 0x4000);
-					if (page.Pagenum == 5)
+					else if (page.Pagenum == 5)
 						System.arraycopy(page.Data, 0, RAM, 0x8000, 0x4000);
-					if (page.Pagenum == 8)
+					else if (page.Pagenum == 8)
 						System.arraycopy(page.Data, 0, RAM, 0x0000, 0x4000);
-				}
+					else {
+						System.out.println("Unexpected page "+page.Pagenum+" found in 48k file");
+						System.out.println(page);
+					}
+				} 
 			}
 		}
 	}
@@ -482,6 +486,9 @@ public class Z80file extends MachineState {
 					System.out.println("Stopping at " + destPtr + " ptr=" + byteptr + "/" + block.length);
 				break;
 			}
+		}
+		if (destPtr < ExpectedLength) {
+			System.out.println("Block length too small. Expecting "+ExpectedLength+" Got "+destPtr);
 		}
 		return result;
 	}
