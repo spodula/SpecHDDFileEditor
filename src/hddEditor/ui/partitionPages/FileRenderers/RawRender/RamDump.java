@@ -342,14 +342,13 @@ public class RamDump implements Renderer {
 				fn = fn.substring(0,fn.indexOf('.'));
 			}
 			fn = fn + ".RAM";
-
+			
 			targetpartition.UniqueifyFileNameIfRequired(fn);
 			int newfilelength = 0xffff-Ramtop;
 
 			byte[] newfile = new byte[newfilelength];
 			int datastart = Ramtop+1-0x4000;
-			int datalength = data.length-datastart;
-
+			int datalength = Math.min(newfilelength,data.length)-datastart;
 
 			System.arraycopy(data, datastart, newfile, 0, datalength);
 

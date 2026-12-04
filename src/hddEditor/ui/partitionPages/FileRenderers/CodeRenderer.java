@@ -266,7 +266,7 @@ public class CodeRenderer extends FileRenderer {
 		btn.addSelectionListener(new SelectionListener() {
 			@Override
 			public void widgetSelected(SelectionEvent arg0) {
-				ConvertToDataStatements(data, Filename);
+				ConvertToDataStatements(data, Filename, 8000,10);
 			}
 
 			@Override
@@ -274,7 +274,7 @@ public class CodeRenderer extends FileRenderer {
 				widgetSelected(arg0);
 			}
 		});
-		btn.setToolTipText("Convert small file to data statements");
+		btn.setToolTipText("Convert small binary file to data statements");
 		gd.horizontalSpan = 1;
 		gd.heightHint = 20;
 		btn.setLayoutData(gd);
@@ -477,11 +477,17 @@ public class CodeRenderer extends FileRenderer {
 
 	}
 
-	protected void ConvertToDataStatements(byte[] data, String filename) {
+	/**
+	 * Button to convert a binary file to a series to Data statements.
+	 * starts at 8000, 5 items per line.
+	 * 
+	 * @param data
+	 * @param filename
+	 */
+	protected void ConvertToDataStatements(byte[] data, String filename, int startline, int step) {
 		int dataLoc = 0;
-		int nextLineNum = 8010;
-		String Line = "8000 data ";
-		String cr = System.lineSeparator();
+		String Line = Integer.toString(startline) +" data ";
+		int nextLineNum = startline + step;
 		byte BasicAsBytes[] = new byte[0xffff];
 		int targetPtr = 0;
 		for (byte b : data) {
@@ -499,8 +505,7 @@ public class CodeRenderer extends FileRenderer {
 
 				Line = Integer.toString(nextLineNum) + " Data ";
 				dataLoc = 0;
-				nextLineNum = nextLineNum + 10;
-
+				nextLineNum = nextLineNum + step;
 			}
 		}
 		if (dataLoc != 0) {
@@ -516,7 +521,6 @@ public class CodeRenderer extends FileRenderer {
 		try {
 			part.AddBasicFile(filename+".DAT", newData, 32768, newData.length);
 		} catch (IOException e) {
-			// TODO Auto-generated catch block
 			e.printStackTrace();
 		}
 		
