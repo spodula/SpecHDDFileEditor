@@ -343,14 +343,13 @@ public class RamDump implements Renderer {
 			}
 			fn = fn + ".RAM";
 			
-			targetpartition.UniqueifyFileNameIfRequired(fn);
+			fn = targetpartition.UniqueifyFileNameIfRequired(fn);
 			int newfilelength = 0xffff-Ramtop;
 
 			byte[] newfile = new byte[newfilelength];
 			int datastart = Ramtop+1-0x4000;
-			int datalength = Math.min(newfilelength,data.length)-datastart;
 
-			System.arraycopy(data, datastart, newfile, 0, datalength);
+			System.arraycopy(data, datastart, newfile, 0, newfilelength);
 
 			try {
 				targetpartition.AddCodeFile(fn,Ramtop+1,newfile);
